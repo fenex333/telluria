@@ -1,0 +1,202 @@
+#macro -> (a b) `(#field (#deref ,a) ,b)
+#macro [] (a b) `(#deref (#add ,a ,b))
+#macro != (a b) `(#not (#equal ,a ,b))
+#macro >= (a b) `(#or (#more ,a ,b) (#equal ,a ,b))
+#macro <= (a b) `(#or (#less ,a ,b) (#equal ,a ,b))
+#macro += (a b) `(#assign ,a (#add ,a ,b))
+#macro -= (a b) `(#assign ,a (#sub ,a ,b))
+#macro *= (a b) `(#assign ,a (#mul ,a ,b))
+#macro /= (a b) `(#assign ,a (#div ,a ,b))
+#macro ++ (a b) `(#assign ,a (#add ,a 1))
+#macro -- (a b) `(#assign ,a (#sub ,a 1))
+#macro && (a b) `() TODO
+#macro || (a b) `() TODO
+#macro !  (var) `(#equal  ,var 0)
+#macro ~  (var) `(#not    ,var)
+#macro |  (a b) `(#or     ,a ,b)
+#macro &  (a b) `(#and    ,a ,b)
+#macro ^  (a b) `(#xor    ,a ,b)
+#macro >> (a b) `(#rshift ,a ,b)
+#macro << (a b) `(#lshift ,a ,b)
+#macro .  (a b) `(#field  ,a ,b)
+#macro =  (a b) `(#assign ,a ,b)
+#macro %  (a b) `(#mod    ,a ,b)
+#macro *  (a b) `(#mul    ,a ,b)
+#macro +  (a b) `(#add    ,a ,b)
+#macro -  (a b) `(#sub    ,a ,b)
+#macro /  (a b) `(#div    ,a ,b)
+#macro == (a b) `(#equal  ,a ,b)
+#macro <  (a b) `(#less   ,a ,b)
+#macro >  (a b) `(#more   ,a ,b)
+
+#macro comments ()
+(progn
+  (set node (getglob "root"))
+  (while (not (= node nil))
+  (progn
+    (if (= (getstr node) "//")
+      (progn
+        (set tmp node)
+        (set col (getcol node))
+        (while (and (not (= tmp nil))
+                    (= (getcol tmp) col))
+          (set tmp (getnext tmp)))
+        (replace node tmp)) nil)
+    (if (= (getstr node) "/*")
+      (progn
+        (set tmp node)
+        (set col (getcol node))
+        (while (and (not (= tmp nil))
+                    (not (= (getstr tmp) "*/")))
+          (set tmp (getnext tmp)))
+        (replace node tmp)) nil)
+    (set node (getnext node)))))
+
+comments
+
+#macrofn length (node)
+(progn
+  (set i 0)
+  (while (getnext node)
+    (progn
+      (set i (+ i 1))
+      (set node (getnext node))))
+  i)
+
+#macrofn foreach (node body)
+(progn
+  (set break true)
+  (while (and (getnext node) (= break false))
+  (progn
+    (unquote body)
+    (set node (getnext node))))
+
+#macrofn traverse (node body)
+(progn
+  (set break true)
+  (while (and (getnext node) (= break false))
+  (progn
+    (set node (getnext node))
+    (unquote body)
+    (if (and (getchild node) (= break false))
+      (traverse (getchild node))))))
+
+#macro if (cond body_true body_false)
+ `(#scope
+    (#cond ,cond @false)
+      ,body_true
+      (#goto @exit)
+    (#label @false)
+      ,(if (= body_false nil)
+        `(#scope)
+         body_false)
+    (#label @exit))
+
+#macro while (cond body)
+(progn
+  (traverse body (quote (progn
+    (if (or (or (= (getstr node) "do")
+                (= (getstr node) "while"))
+            (or (= (getstr node) "for")
+                (= (getstr node) "switch")))
+      (set break true))
+    (if (= (getstr node) "continue")
+      (replace node `(#goto @start)) nil)
+    (if (= (getstr node) "break")
+      (replace node `(#goto @stop)) nil))))
+ `(#scope
+    (#label @start)
+    (#cond ,cond @stop)
+    ,body
+    (#goto @start)
+    (#label @stop)))
+
+#macrofn get_ptr_size () // do switch over arch global var
+(progn)
+
+#macrofn type_cmp (type1 type2)
+(progn)
+
+#macrofn reverse (node)
+(progn)
+
+#macrofn size_of (expr) // do for all base types
+(progn
+  (traverse expr (quote (progn
+    (if (= (getstr node) "#ptr")
+      (set size (get_ptr_size)) nil)
+    (if (= (getstr node) "#hollow")
+      (error expr "function type cannot be hollow") nil)
+    // else (sizeof expr)
+    )))
+  size)
+
+#macro func (name return params body)
+(progn
+  (traverse body (quote
+    (if (= (getstr node) "return")
+      (replace node
+       `(#scope
+          (#assign @return ,(getnext node))
+          (#return))))))
+  (if (not (= (getstr return) "void")) ; and flag set
+    (error return "non-void functions should have at least one return"))
+  (set decls (copy nil))
+  (setglob (concat name "_params") params)
+  (setglob (concat name "_retsz") (size_of return))
+  (set params (getchild params))
+  (foreach params
+    (set type (getchild node))
+    (set name (getnext type))
+    (set tmp (copy nil))
+    (setstr tmp "#hollow")
+    (setnext tmp type)
+    (set tmp2 (copy nil))
+    (setchild tmp2 tmp)
+    (setnext decls `(#var ,name ,tmp2)))
+  (reverse decls)
+ `(#scope
+    (#label ,name)
+    (#var @return (#hollow ,return))
+    (#var (concat name "_frame")  (#hollow #int64))
+    (#var (concat name "_argnum") (#hollow #int8))
+    ,decls))
+
+#macro call (name args)
+(progn
+  (set retsz  (getglob (concat name "_retsz")))
+  (set params (getglob (concat name "_params")))
+  (if (not (= (length params) (length args)))
+    (error args "arguments and parameters do not match") nil)
+  (while (and (not (= nil (set a (getnext args))))
+              (not (= nil (set p (getnext params)))))
+    (if (not (type_cmp (typeof a) (getchild p)))
+      (error a "arguments and parameters do not match") nil)
+ `(#call ,name ,retsz ,args))
+
+#macro enum (name vals)
+(progn
+  (set tmp `(typedef #int32 ,name))
+  (set i 0)
+  (foreach vals (quote (progn
+    (setnext tmp `(#var ,node (#const #int32) ,i))
+    (set i (+ i 1)))))
+  tmp)
+
+#macro #define (name value)
+  (setglob (getstr name) (getstr value))
+
+#macro #undef (name)
+  (setglob (getstr name) nil)
+
+#macro #include (name)
+  (include (getstr name))
+
+#macrofn rpn (expr)
+(progn)
+
+#macrofn parse ()
+(progn
+  (set root (getglob "root")))
+
+parse

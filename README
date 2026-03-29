@@ -1,0 +1,33 @@
+Telluria is a general purpose, compiled, statically typed programming language
+with extensible syntax, advanced turing-complete macro system and zero-runtime.
+
+To build it, run 'make' without arguments, no dependencies are required other
+than an ANSI C compiler and GNU Make utility. No libraries are being used in
+the project other than libc.
+
+The compiler itself only outputs raw assembly, it does not produce binaries.
+For that, external assembler and linker are required. Scripts are provided in
+extra/ directory for convenience. They run a pipeline of compiler, assembler
+and linker underneath. To use the scripts, GNU Binutils need to be installed.
+
+Due to the very nature of being zero-runtime, Telluria compiler does not know
+anything the about operating system (if any), in which the produced code will
+be executed. To fix that, helper stub code, os-main.tel has been provided for
+the typical main() fuction usage inside your application, It takes care of OS
+entry point and system call to exit the process. Include it during compilation:
+
+tll source.tel -ios-main.tel
+
+It can be helpful to set TLL_ARCH & TLL_OS environment variables in your shell
+startup rc file.
+
+To allow the usage of C libraries inside your code, lang-c.tel wrapper is
+provided. It consists of macros that define ANSI C syntax & semantics, and
+can be used as an example of how Telluria code looks like. To use telluria
+as a C compiler, the following can be run:
+
+tll main.c -ios-main.tel -ilang-c.tel -o main
+
+Currently supported CPU architectures: arm64, x86_64, riscv64
+
+See doc/ directory to learn more.

@@ -1,0 +1,34 @@
+Lisp has amazing macros, but needs garbage collection and dynamic types, so it
+cannot be used to write operationg systems, while C is low level, but lacks
+mechanisms of building abstractions, making it tedious to work with in large
+codebases. With Telluria, you extend can the language itself, building as many
+abstractions as you want, while still retaining low level propreties of C, as
+well as being able to use C libraries.
+
+One of the of the language goals is to minimize the number of keywords. The
+general rule is "Whatever can be done with macros, should be".
+
+Apart from printing to console and including files, arbitrary IO is disabled
+for macros. This is made on purpose, as allowing IO opens a pandora box. If
+IO was to be allowed, malicious developers could craft malware that runs at
+compile time, when it is least expected. A much bigger danger however, is
+that compile time IO allows for library ecosystems and dependecy hell that
+comes with it, just look at javascript and python for an example. Downloading
+random files from the internet or demanding them to be present on the system
+should not be allowed, all the libraries used should be vendored inside the
+source tree and linked statically. External dependencies are evil. The benefits
+of allowing IO are unclear, while consequences are catastrophic.
+
+zero runtime
+
+no standardization comitee
+
+no package manager (or ecosystem in general)
+
+no standard library
+
+keyword start with #
+
+explain ansi c and 80 column
+
+disallow unicode in source code

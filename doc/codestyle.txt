@@ -1,0 +1,18 @@
+ANSI C is used in this project
+
+no libraries shall be used except libc
+
+no line shall cross 80 column limit
+
+indentation is 4 spaces, except for Makefiles, where tabs must be used
+
+curly brackets start on new line for function bodies, same line otherwise
+
+try to keep functions short and make sure they do one thing
+
+try to avoid the use of global variables
+
+every identifier or type must be all lowercase,
+except for macros, which must be all upper case
+
+if a collection of logic has its own meaning, place it in a separate file

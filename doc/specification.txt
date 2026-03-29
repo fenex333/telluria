@@ -1,0 +1,157 @@
+strong strict static typing with no implicit coercions
+because of AST type flexibility, macro can return spliced tree without additional semantics
+expansion done at compilation, so cannot modify ast above
+macros are unhygienic by default
+os, arch, root global vars
+macros call each other like normal functions
+logical macro operators short circuit
+explain node structure (either child or next, never both)
+macro no var scoping
+macro global hashtable storage
+macro local vars get cleaned after macro call
+macro no explicit return, last value is returned
+func arguments have defined evaluation order
+user-defined identifiers cannot contain #
+
+
+
+TOKENIZATION RULES
+
+A valid Telluria program must consist of ASCII characters only (TODO explain).
+Tokens can be separated by zero or more spaces or tabs. There are 5 types of
+tokens in the language:
+
+Punctuation symbols - any of the following ()[]{},;` are turned into a
+single-character lexem independent of the context.
+
+String literal - contains any ascii character enclosed in either single quotes
+or double quotes. A an enclosing qoute can be contained inside string literal,
+if placed after backslash.
+
+Number literal - consists of upper-case letters, lower-case letters and digits;
+starts with a digit.
+
+Identifier - consists of upper-case letters, lower-case letters, hashes,
+underscores and digits; starts with a letter, a hash or an underscore.
+
+Operator - consists of any of the following +-*/|\=:.!?$~^%@<>&
+
+
+
+MACROPROCESSOR
+
+Macroprocessor (referred to as "macrolang") is a turing complete scripting
+language, that has lisp-like syntax, and just like in lisp, everything is an
+expression. An expression starts with opening bracket "(" and ends with a closed
+bracket ")". Terms of expression are separated by spaces or tabs. First term of
+expression is always the name of the command issued, the rest of the terms area
+its arguments. Example: (cmd arg1 arg2 arg3). Note the macrolang follows the
+same tokenization rules as the main language.
+
+Macrolang has dynamic typing, meaning that values have types, but variables are
+typeless. Any variable can contain a value of any type.
+
+There are 4 data types in macrolang:
+
+nil    - represents null value
+bool   - represents boolean values
+int    - represents 32-bit signed integer values
+string - represents strings, being sequence of characters of dynamic length
+node   - represents a node of an Abstract Syntax Tree (referred to as "AST")
+
+nil type has 1 possible literal value: "nil"
+bool type has 2 possible literal values: "true" and "false"
+int type literal is any positive* number within a 32-bit range
+string type literal is any number of ascii character enclosed in double quotes
+node type does not have any literal values
+
+
+
+quote or `
+unquote or ,
+gensym or @
+typeof
+sizeof
+include
+embed
+if
+while
+set
+setglob
+getglob
+error
+warn
++
+-
+*
+/
+%
+=
+>
+<
+and
+or
+not
+concat
+index
+progn
+getnext
+setnext
+getchild
+setchild
+getstr
+setstr
+settype
+replace
+getlex
+getcol
+getline
+tostr
+type
+copy
+
+
+
+#macrofn
+#macro
+#unwind
+#scope
+#var
+#deref
+#addrof
+#asm
+#label
+#goto
+#cond
+#struct
+#cast
+#field
+#assign
+#mod
+#mul
+#add
+#neg
+#sub
+#div
+#not
+#and
+#xor
+#or
+#rshift
+#lshift
+#equal
+#less
+#more
+#call
+#return
+
+#volatile
+#hollow
+#extern
+#global
+#const
+#ptr
+#void
+#int8, #int16, #int32, #int64
+#uint8, #uint16, #uint32, #uint64
+#float8, #float16, #float32, #float64
